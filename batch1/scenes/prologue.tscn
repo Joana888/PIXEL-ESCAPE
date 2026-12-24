@@ -1,0 +1,247 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prologue.gd" id="1_prologue"]
+[ext_resource type="Texture2D" path="res://assets/background/prologue_1.png" id="2_p1"]
+[ext_resource type="FontFile" path="res://assets/fonts/serif.ttf" id="3_serif"]
+
+[sub_resource type="Theme" id="Theme_prologue"]
+default_font = ExtResource("3_serif")
+
+[sub_resource type="StyleBoxFlat" id="Vellum"]
+bg_color = Color(0.98, 0.945, 0.925, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.48, 0.52, 0.45)
+
+[node name="Prologue" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_prologue")
+script = ExtResource("1_prologue")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_p1")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Veil" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.12, 0.05, 0.09, 0.14)
+
+[node name="Kicker" type="Label" parent="."]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 78.0
+offset_right = 840.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.92, 0.89, 0.92)
+theme_override_font_sizes/font_size = 14
+text = "前 情 · 其 一"
+horizontal_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 444.0
+offset_top = 122.0
+offset_right = 516.0
+offset_bottom = 123.0
+mouse_filter = 2
+color = Color(0.94, 0.76, 0.66, 0.80)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 158.0
+offset_right = 790.0
+offset_bottom = 346.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Vellum")
+
+[node name="Body" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 24.0
+offset_right = 586.0
+offset_bottom = 164.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.28, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_constants/line_spacing = 14
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Controls" type="Control" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 960.0
+offset_bottom = 540.0
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Controls"]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 158.0
+offset_right = 800.0
+offset_bottom = 414.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Vellum")
+
+[node name="Row1Key" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 30.0
+offset_right = 200.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.52, 0.22, 0.31, 1)
+theme_override_font_sizes/font_size = 17
+text = "A / D"
+
+[node name="Row1Val" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 30.0
+offset_right = 580.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.28, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 17
+text = "左右移动"
+
+[node name="Div1" type="ColorRect" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 72.0
+offset_right = 592.0
+offset_bottom = 73.0
+mouse_filter = 2
+color = Color(0.45, 0.24, 0.30, 0.16)
+
+[node name="Row2Key" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 88.0
+offset_right = 200.0
+offset_bottom = 120.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.52, 0.22, 0.31, 1)
+theme_override_font_sizes/font_size = 17
+text = "空格"
+
+[node name="Row2Val" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 88.0
+offset_right = 580.0
+offset_bottom = 120.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.28, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 17
+text = "跳跃 · 空中再按一次竖直连跳"
+
+[node name="Div2" type="ColorRect" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 130.0
+offset_right = 592.0
+offset_bottom = 131.0
+mouse_filter = 2
+color = Color(0.45, 0.24, 0.30, 0.16)
+
+[node name="Row3Key" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 146.0
+offset_right = 200.0
+offset_bottom = 178.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.52, 0.22, 0.31, 1)
+theme_override_font_sizes/font_size = 17
+text = "Shift"
+
+[node name="Row3Val" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 146.0
+offset_right = 580.0
+offset_bottom = 178.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.28, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 17
+text = "按住滑翔 · 贴墙可蹬墙"
+
+[node name="Div3" type="ColorRect" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 188.0
+offset_right = 592.0
+offset_bottom = 189.0
+mouse_filter = 2
+color = Color(0.45, 0.24, 0.30, 0.16)
+
+[node name="Row4Key" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 204.0
+offset_right = 200.0
+offset_bottom = 236.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.52, 0.22, 0.31, 1)
+theme_override_font_sizes/font_size = 17
+text = "E"
+
+[node name="Row4Val" type="Label" parent="Controls/Panel"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 204.0
+offset_right = 580.0
+offset_bottom = 236.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.28, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 17
+text = "在灯塔前点亮"
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 480.0
+offset_right = 840.0
+offset_bottom = 508.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.97, 0.92, 0.90, 0.92)
+theme_override_font_sizes/font_size = 14
+text = "按 Enter 继 续"
+horizontal_alignment = 1
+
+[node name="Fade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.10, 0.04, 0.07, 0)

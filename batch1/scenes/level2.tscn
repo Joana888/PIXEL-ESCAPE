@@ -1,0 +1,604 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level2.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/wind.gd" id="2_wind"]
+[ext_resource type="Script" path="res://scripts/island.gd" id="2_island"]
+[ext_resource type="Script" path="res://scripts/sway.gd" id="2_sway"]
+[ext_resource type="Script" path="res://scripts/twinkle.gd" id="2_twinkle"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/stardust.tscn" id="6_echo"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="7_cp"]
+[ext_resource type="PackedScene" path="res://scenes/goal_beacon.tscn" id="8_light"]
+[ext_resource type="PackedScene" path="res://scenes/dragon.tscn" id="9_dragon"]
+[ext_resource type="Texture2D" path="res://assets/background/level2_bg.png" id="10_bg"]
+[ext_resource type="Texture2D" path="res://assets/props/glow.png" id="14_glow"]
+[ext_resource type="Texture2D" path="res://assets/props/wind_column.png" id="15_wind_tex"]
+[ext_resource type="Texture2D" path="res://assets/props/petal.png" id="16_petal"]
+[ext_resource type="Texture2D" path="res://assets/props/vine.png" id="17_vine"]
+[ext_resource type="Texture2D" path="res://assets/props/bell.png" id="18_bell"]
+[ext_resource type="AudioStream" path="res://assets/audio/chime.wav" id="19_chime"]
+[ext_resource type="AudioStream" path="res://assets/audio/fanfare.wav" id="20_fanfare"]
+[ext_resource type="AudioStream" path="res://assets/audio/soft.wav" id="21_soft"]
+[ext_resource type="FontFile" path="res://assets/fonts/serif.ttf" id="22_serif"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue.png" id="40_mark_bg"]
+[ext_resource type="Texture2D" path="res://assets/props/island_blue_a.png" id="30_island_a"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue_a.png" id="41_mark_a"]
+[ext_resource type="Texture2D" path="res://assets/props/island_blue_b.png" id="30_island_b"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue_b.png" id="41_mark_b"]
+[ext_resource type="Texture2D" path="res://assets/props/island_blue_c.png" id="30_island_c"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue_c.png" id="41_mark_c"]
+[ext_resource type="Texture2D" path="res://assets/props/island_blue_d.png" id="30_island_d"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue_d.png" id="41_mark_d"]
+[ext_resource type="Texture2D" path="res://assets/props/island_blue_e.png" id="30_island_e"]
+[ext_resource type="Texture2D" path="res://assets/props/ledge_mark_blue_e.png" id="41_mark_e"]
+
+[sub_resource type="RectangleShape2D" id="Rect_2400_62"]
+size = Vector2(2400, 62)
+
+[sub_resource type="RectangleShape2D" id="Rect_48_12"]
+size = Vector2(48, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_80_16"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_60_16"]
+size = Vector2(60, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_70_16"]
+size = Vector2(70, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_95_16"]
+size = Vector2(95, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_55_16"]
+size = Vector2(55, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_205_16"]
+size = Vector2(205, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_590_16"]
+size = Vector2(590, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_110_16"]
+size = Vector2(110, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_75_16"]
+size = Vector2(75, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_island_a"]
+size = Vector2(130, 18)
+
+[sub_resource type="RectangleShape2D" id="Rect_island_b"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_island_c"]
+size = Vector2(90, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_island_d"]
+size = Vector2(90, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_island_e"]
+size = Vector2(65, 16)
+
+[sub_resource type="Theme" id="Theme_hud"]
+default_font = ExtResource("22_serif")
+
+[sub_resource type="StyleBoxFlat" id="OilBg"]
+bg_color = Color(0.10, 0.05, 0.09, 0.55)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="OilFill"]
+bg_color = Color(1, 0.91, 0.74, 0.84)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="RoomCamera" type="Camera2D" parent="."]
+position = Vector2(480, 270)
+enabled = true
+limit_left = 0
+limit_top = 0
+limit_right = 2400
+limit_bottom = 540
+position_smoothing_enabled = false
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+position = Vector2(1200, 270)
+texture = ExtResource("10_bg")
+z_index = -20
+[node name="LedgeMarks" type="Sprite2D" parent="."]
+position = Vector2(1200, 270)
+texture = ExtResource("40_mark_bg")
+z_index = -19
+
+[node name="Shaft0" type="Sprite2D" parent="."]
+position = Vector2(650, 250)
+scale = Vector2(0.55, 3.4)
+texture = ExtResource("14_glow")
+modulate = Color(0.82, 0.92, 1.0, 0.11)
+z_index = -18
+
+[node name="Shaft1" type="Sprite2D" parent="."]
+position = Vector2(1050, 250)
+scale = Vector2(0.55, 3.4)
+texture = ExtResource("14_glow")
+modulate = Color(0.82, 0.92, 1.0, 0.11)
+z_index = -18
+
+[node name="Shaft2" type="Sprite2D" parent="."]
+position = Vector2(1540, 250)
+scale = Vector2(0.55, 3.4)
+texture = ExtResource("14_glow")
+modulate = Color(0.82, 0.92, 1.0, 0.11)
+z_index = -18
+
+[node name="Shaft3" type="Sprite2D" parent="."]
+position = Vector2(2140, 250)
+scale = Vector2(0.55, 3.4)
+texture = ExtResource("14_glow")
+modulate = Color(0.82, 0.92, 1.0, 0.11)
+z_index = -18
+
+[node name="Petals" type="CPUParticles2D" parent="."]
+position = Vector2(1200, 250)
+z_index = -8
+emission_shape = 3
+emission_rect_extents = Vector2(1200, 250)
+amount = 46
+texture = ExtResource("16_petal")
+lifetime = 12.0
+preprocess = 12.0
+direction = Vector2(0.16, 1)
+spread = 48.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 9.0
+initial_velocity_max = 22.0
+angular_velocity_min = -60.0
+angular_velocity_max = 60.0
+scale_amount_min = 0.45
+scale_amount_max = 1.05
+color = Color(0.84, 0.93, 1.0, 0.34)
+
+[node name="DustMotes" type="CPUParticles2D" parent="."]
+position = Vector2(1200, 270)
+z_index = -10
+emission_shape = 3
+emission_rect_extents = Vector2(1200, 240)
+amount = 75
+texture = ExtResource("14_glow")
+lifetime = 10.0
+preprocess = 10.0
+direction = Vector2(0.10, -1)
+spread = 24.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+scale_amount_min = 0.08
+scale_amount_max = 0.20
+color = Color(0.84, 0.93, 1.0, 0.34)
+
+[node name="Vines" type="Node2D" parent="."]
+[node name="Vine0" type="Node2D" parent="Vines"]
+position = Vector2(690, 4)
+script = ExtResource("2_sway")
+amplitude = 0.045
+speed = 1.0
+phase = 1.1
+z_index = -4
+[node name="Sprite2D" type="Sprite2D" parent="Vines/Vine0"]
+position = Vector2(0, 66)
+scale = Vector2(0.56, 0.56)
+texture = ExtResource("17_vine")
+modulate = Color(0.85, 0.78, 0.82, 0.72)
+[node name="Vine1" type="Node2D" parent="Vines"]
+position = Vector2(1595, 4)
+script = ExtResource("2_sway")
+amplitude = 0.05
+speed = 0.9
+phase = 3.7
+z_index = -4
+[node name="Sprite2D" type="Sprite2D" parent="Vines/Vine1"]
+position = Vector2(0, 66)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("17_vine")
+modulate = Color(0.85, 0.78, 0.82, 0.72)
+[node name="Vine2" type="Node2D" parent="Vines"]
+position = Vector2(1980, 4)
+script = ExtResource("2_sway")
+amplitude = 0.04
+speed = 1.15
+phase = 4.5
+z_index = -4
+[node name="Sprite2D" type="Sprite2D" parent="Vines/Vine2"]
+position = Vector2(0, 66)
+scale = Vector2(0.52, 0.52)
+texture = ExtResource("17_vine")
+modulate = Color(0.85, 0.78, 0.82, 0.72)
+
+[node name="Windows" type="Node2D" parent="."]
+[node name="Win0" type="Sprite2D" parent="Windows"]
+position = Vector2(660, 240)
+script = ExtResource("2_twinkle")
+texture = ExtResource("14_glow")
+scale = Vector2(0.42, 0.42)
+base_alpha = 0.38
+amp = 0.16
+speed = 1.1
+phase = 0.0
+modulate = Color(1, 0.92, 0.74, 0.38)
+z_index = -5
+[node name="Win1" type="Sprite2D" parent="Windows"]
+position = Vector2(820, 300)
+script = ExtResource("2_twinkle")
+texture = ExtResource("14_glow")
+scale = Vector2(0.36, 0.36)
+base_alpha = 0.38
+amp = 0.16
+speed = 1.4
+phase = 1.2
+modulate = Color(1, 0.92, 0.74, 0.38)
+z_index = -5
+[node name="Win2" type="Sprite2D" parent="Windows"]
+position = Vector2(950, 260)
+script = ExtResource("2_twinkle")
+texture = ExtResource("14_glow")
+scale = Vector2(0.34, 0.34)
+base_alpha = 0.38
+amp = 0.16
+speed = 1.2
+phase = 2.4
+modulate = Color(1, 0.92, 0.74, 0.38)
+z_index = -5
+[node name="Win3" type="Sprite2D" parent="Windows"]
+position = Vector2(1200, 230)
+script = ExtResource("2_twinkle")
+texture = ExtResource("14_glow")
+scale = Vector2(0.46, 0.46)
+base_alpha = 0.38
+amp = 0.16
+speed = 0.9
+phase = 3.1
+modulate = Color(1, 0.92, 0.74, 0.38)
+z_index = -5
+[node name="Win4" type="Sprite2D" parent="Windows"]
+position = Vector2(2200, 318)
+script = ExtResource("2_twinkle")
+texture = ExtResource("14_glow")
+scale = Vector2(0.85, 0.85)
+base_alpha = 0.38
+amp = 0.16
+speed = 0.8
+phase = 0.6
+modulate = Color(1, 0.92, 0.74, 0.38)
+z_index = -5
+
+[node name="Bells" type="Node2D" parent="."]
+[node name="Bell0" type="Node2D" parent="Bells"]
+position = Vector2(1450, 366)
+script = ExtResource("2_sway")
+amplitude = 0.06
+speed = 1.05
+phase = 0.3
+z_index = -3
+[node name="Sprite2D" type="Sprite2D" parent="Bells/Bell0"]
+position = Vector2(0, 22)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("18_bell")
+modulate = Color(0.14, 0.23, 0.40, 0.95)
+[node name="Bell1" type="Node2D" parent="Bells"]
+position = Vector2(1680, 366)
+script = ExtResource("2_sway")
+amplitude = 0.07
+speed = 0.92
+phase = 1.7
+z_index = -3
+[node name="Sprite2D" type="Sprite2D" parent="Bells/Bell1"]
+position = Vector2(0, 22)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("18_bell")
+modulate = Color(0.14, 0.23, 0.40, 0.95)
+[node name="Bell2" type="Node2D" parent="Bells"]
+position = Vector2(1860, 366)
+script = ExtResource("2_sway")
+amplitude = 0.05
+speed = 1.15
+phase = 3.0
+z_index = -3
+[node name="Sprite2D" type="Sprite2D" parent="Bells/Bell2"]
+position = Vector2(0, 22)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("18_bell")
+modulate = Color(0.14, 0.23, 0.40, 0.95)
+
+[node name="Terrain" type="Node2D" parent="."]
+[node name="Solid0" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1200, 509)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid0"]
+shape = SubResource("Rect_2400_62")
+one_way_collision = true
+[node name="Solid1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(574, 319)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid1"]
+shape = SubResource("Rect_48_12")
+one_way_collision = true
+[node name="Solid2" type="StaticBody2D" parent="Terrain"]
+position = Vector2(640, 239)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid2"]
+shape = SubResource("Rect_80_16")
+one_way_collision = true
+[node name="Solid3" type="StaticBody2D" parent="Terrain"]
+position = Vector2(730, 255)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid3"]
+shape = SubResource("Rect_60_16")
+one_way_collision = true
+[node name="Solid4" type="StaticBody2D" parent="Terrain"]
+position = Vector2(815, 256)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid4"]
+shape = SubResource("Rect_70_16")
+one_way_collision = true
+[node name="Solid5" type="StaticBody2D" parent="Terrain"]
+position = Vector2(922.5, 157)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid5"]
+shape = SubResource("Rect_95_16")
+one_way_collision = true
+[node name="Solid6" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1022.5, 225)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid6"]
+shape = SubResource("Rect_55_16")
+one_way_collision = true
+[node name="Solid7" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1212.5, 138)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid7"]
+shape = SubResource("Rect_205_16")
+one_way_collision = true
+[node name="Solid8" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1635, 370)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid8"]
+shape = SubResource("Rect_590_16")
+one_way_collision = true
+[node name="Solid9" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2200, 367)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid9"]
+shape = SubResource("Rect_110_16")
+one_way_collision = true
+[node name="Solid10" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2202.5, 247)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Solid10"]
+shape = SubResource("Rect_75_16")
+one_way_collision = true
+
+[node name="Islands" type="Node2D" parent="."]
+[node name="Islanda" type="AnimatableBody2D" parent="Islands"]
+position = Vector2(1492.5, 250)
+script = ExtResource("2_island")
+kind = 0
+bob_amp = 6.0
+drift_amp = 7.0
+bob_speed = 0.85
+drift_speed = 0.48
+phase = 0.0
+[node name="Sprite2D" type="Sprite2D" parent="Islands/Islanda"]
+texture = ExtResource("30_island_a")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Islands/Islanda"]
+position = Vector2(-2.5, -33)
+shape = SubResource("Rect_island_a")
+one_way_collision = true
+[node name="LedgeMark" type="Sprite2D" parent="Islands/Islanda"]
+position = Vector2(-2.5, -42)
+texture = ExtResource("41_mark_a")
+z_index = 1
+[node name="Islandb" type="AnimatableBody2D" parent="Islands"]
+position = Vector2(1675, 275)
+script = ExtResource("2_island")
+kind = 1
+bob_amp = 5.0
+drift_amp = 5.0
+bob_speed = 0.9
+drift_speed = 0.52
+phase = 1.2
+[node name="Sprite2D" type="Sprite2D" parent="Islands/Islandb"]
+texture = ExtResource("30_island_b")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Islands/Islandb"]
+position = Vector2(0, -19)
+shape = SubResource("Rect_island_b")
+one_way_collision = true
+[node name="LedgeMark" type="Sprite2D" parent="Islands/Islandb"]
+position = Vector2(0, -27)
+texture = ExtResource("41_mark_b")
+z_index = 1
+[node name="Islandc" type="AnimatableBody2D" parent="Islands"]
+position = Vector2(1710, 140)
+script = ExtResource("2_island")
+kind = 0
+bob_amp = 7.0
+drift_amp = 6.0
+bob_speed = 0.82
+drift_speed = 0.44
+phase = 2.4
+[node name="Sprite2D" type="Sprite2D" parent="Islands/Islandc"]
+texture = ExtResource("30_island_c")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Islands/Islandc"]
+position = Vector2(-5, -14)
+shape = SubResource("Rect_island_c")
+one_way_collision = true
+[node name="LedgeMark" type="Sprite2D" parent="Islands/Islandc"]
+position = Vector2(-5, -22)
+texture = ExtResource("41_mark_c")
+z_index = 1
+[node name="Islandd" type="AnimatableBody2D" parent="Islands"]
+position = Vector2(1837.5, 220)
+script = ExtResource("2_island")
+kind = 1
+bob_amp = 5.0
+drift_amp = 6.0
+bob_speed = 0.95
+drift_speed = 0.5
+phase = 3.6
+[node name="Sprite2D" type="Sprite2D" parent="Islands/Islandd"]
+texture = ExtResource("30_island_d")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Islands/Islandd"]
+position = Vector2(-2.5, -2)
+shape = SubResource("Rect_island_d")
+one_way_collision = true
+[node name="LedgeMark" type="Sprite2D" parent="Islands/Islandd"]
+position = Vector2(-2.5, -10)
+texture = ExtResource("41_mark_d")
+z_index = 1
+[node name="Islande" type="AnimatableBody2D" parent="Islands"]
+position = Vector2(1985, 347.5)
+script = ExtResource("2_island")
+kind = 0
+bob_amp = 6.0
+drift_amp = 5.0
+bob_speed = 0.78
+drift_speed = 0.46
+phase = 4.8
+[node name="Sprite2D" type="Sprite2D" parent="Islands/Islande"]
+texture = ExtResource("30_island_e")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Islands/Islande"]
+position = Vector2(-7.5, -1.5)
+shape = SubResource("Rect_island_e")
+one_way_collision = true
+[node name="LedgeMark" type="Sprite2D" parent="Islands/Islande"]
+position = Vector2(-7.5, -9.5)
+texture = ExtResource("41_mark_e")
+z_index = 1
+
+[node name="Winds" type="Node2D" parent="."]
+[node name="Wind0" type="Node2D" parent="Winds"]
+position = Vector2(1040, 328)
+script = ExtResource("2_wind")
+area_width = 62
+area_height = 300
+[node name="Sprite2D" type="Sprite2D" parent="Winds/Wind0"]
+scale = Vector2(0.78, 0.9)
+texture = ExtResource("15_wind_tex")
+modulate = Color(0.80, 0.91, 1.0, 0.50)
+[node name="Wind1" type="Node2D" parent="Winds"]
+position = Vector2(1580, 333)
+script = ExtResource("2_wind")
+area_width = 62
+area_height = 290
+[node name="Sprite2D" type="Sprite2D" parent="Winds/Wind1"]
+scale = Vector2(0.78, 0.9)
+texture = ExtResource("15_wind_tex")
+modulate = Color(0.80, 0.91, 1.0, 0.50)
+[node name="Wind2" type="Node2D" parent="Winds"]
+position = Vector2(2060, 333)
+script = ExtResource("2_wind")
+area_width = 62
+area_height = 290
+[node name="Sprite2D" type="Sprite2D" parent="Winds/Wind2"]
+scale = Vector2(0.78, 0.9)
+texture = ExtResource("15_wind_tex")
+modulate = Color(0.80, 0.91, 1.0, 0.50)
+
+[node name="Echoes" type="Node2D" parent="."]
+[node name="Echo0" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(210, 390)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo1" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(725, 200)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo2" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(1210, 85)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo3" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(1480, 168)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo4" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(1705, 78)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo5" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(1835, 165)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo6" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(1975, 295)
+modulate = Color(1, 0.95, 0.86, 1)
+[node name="Echo7" parent="Echoes" instance=ExtResource("6_echo")]
+position = Vector2(2200, 280)
+modulate = Color(1, 0.95, 0.86, 1)
+
+[node name="Checkpoints" type="Node2D" parent="."]
+[node name="Stone0" parent="Checkpoints" instance=ExtResource("7_cp")]
+position = Vector2(150, 478)
+modulate = Color(0.54, 0.72, 1.0, 1)
+[node name="Stone1" parent="Checkpoints" instance=ExtResource("7_cp")]
+position = Vector2(1080, 478)
+modulate = Color(0.54, 0.72, 1.0, 1)
+[node name="Stone2" parent="Checkpoints" instance=ExtResource("7_cp")]
+position = Vector2(1460, 478)
+modulate = Color(0.54, 0.72, 1.0, 1)
+[node name="Stone3" parent="Checkpoints" instance=ExtResource("7_cp")]
+position = Vector2(2100, 478)
+modulate = Color(0.54, 0.72, 1.0, 1)
+
+[node name="Dragon" parent="." instance=ExtResource("9_dragon")]
+min_x = 720.0
+max_x = 2080.0
+cruise_y = 168.0
+body_scale = 0.135
+modulate = Color(0.78, 0.88, 1.0, 1)
+[node name="Lighthouse" parent="." instance=ExtResource("8_light")]
+position = Vector2(2200, 478)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(120, 430)
+
+[node name="Chime" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("19_chime")
+[node name="Fanfare" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20_fanfare")
+[node name="Soft" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("21_soft")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+theme = SubResource("Theme_hud")
+[node name="Count" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 20.0
+offset_right = 150.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.98, 0.95, 0.98)
+theme_override_colors/font_outline_color = Color(0.12, 0.05, 0.09, 0.8)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
+text = "0 / 8"
+[node name="OilBar" type="ProgressBar" parent="HUD"]
+offset_left = 26.0
+offset_top = 48.0
+offset_right = 134.0
+offset_bottom = 53.0
+max_value = 100.0
+value = 100.0
+show_percentage = false
+theme_override_styles/background = SubResource("OilBg")
+theme_override_styles/fill = SubResource("OilFill")
+[node name="DawnWash" type="ColorRect" parent="HUD"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.93, 0.84, 0)
+[node name="Ending" type="Label" parent="HUD"]
+offset_left = 100.0
+offset_top = 432.0
+offset_right = 860.0
+offset_bottom = 470.0
+theme_override_colors/font_color = Color(1, 0.97, 0.93, 0.95)
+theme_override_colors/font_outline_color = Color(0.12, 0.05, 0.09, 0.8)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = ""
+horizontal_alignment = 1
+modulate = Color(1, 1, 1, 0)
