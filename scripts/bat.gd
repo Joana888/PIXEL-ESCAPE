@@ -3,7 +3,10 @@ extends Node2D
 
 signal hit
 
-enum State { PATROL, LOCK, STRIKE, RECOVER }
+enum State { PATROL, LOCK, STRIKE, RECOVER, RECOIL, FLEE, AWAY }
+var _retreat := Vector2.ZERO
+var _flinch := 0.0
+var _returning := 0.0
 
 @export var min_x := 720.0
 @export var max_x := 2080.0
@@ -47,6 +50,7 @@ func _aura_setup() -> void:
 
 
 func _process(delta: float) -> void:
+	if state==State.AWAY: return
 	_t += delta
 	_state_t += delta
 	_cooldown = max(0.0, _cooldown - delta)
@@ -63,6 +67,13 @@ func _process(delta: float) -> void:
 			_strike(delta, ppos)
 		State.RECOVER:
 			_recover(delta)
+		State.RECOIL:
+			var u:=clampf(_state_t/_flinch,0,1)
+			global_position=contact+_retreat*(1.0-pow(1.0-u,4))+Vector2(0,-5*sin(PI*u))
+			if u>=1.0: disengage()
+		State.FLEE:
+			_escape(delta)
+			return
 
 	var fold := 0.0
 	var spread := 0.0
@@ -84,12 +95,91 @@ func _process(delta: float) -> void:
 	$Rig/Wings.animate(delta,state==State.LOCK,fold,spread)
 	$Rig.position.y = $Rig/Wings.bob
 	aura.modulate.a = 0.13 + 0.15*spread
+	if _returning>0:
+		_returning=maxf(0.0,_returning-delta)
+		modulate.a=1.0-_returning/0.36
 	queue_redraw()
 	_test_contact()
+	# 最后一帧仍有位移。先扫完这段轨迹，再切回收翅，避免末端命中被当作擦碰。
+	if is_diving() and _state_t>=DIVE+IMPACT_TIME and is_processing():
+		disengage()
 
 func reset_contact()->void:
 	_has_prior=false
 	_contact.reset()
+
+func is_diving() -> bool:
+	return state==State.STRIKE
+
+func _present() -> bool:
+	return state!=State.FLEE and state!=State.AWAY and is_visible_in_tree()
+
+func can_be_struck() -> bool:
+	return _present() and not is_diving()
+
+func _interrupt_dive() -> void:
+	warn.hide()
+	claw.hide()
+	$Rush.stop()
+	$Impact.stop()
+	reset_contact()
+	var cam:=get_viewport().get_camera_2d()
+	if cam: cam.offset=Vector2.ZERO
+	contact=global_position
+	_state_t=0.0
+	_returning=0.0
+	modulate.a=1.0
+
+func deflect(side:float, window:float) -> void:
+	_interrupt_dive()
+	state=State.RECOIL
+	_flinch=window
+	_retreat=Vector2(11*side,-6)
+	queue_redraw()
+
+func frighten(axis:Vector2) -> void:
+	_interrupt_dive()
+	state=State.FLEE
+	var side:=signf(axis.x) if absf(axis.x)>0.1 else facing
+	_retreat=Vector2(side,-1)
+	$Rush.pitch_scale=1.55
+	$Rush.play(0.05)
+	queue_redraw()
+
+func _escape(dt:float) -> void:
+	# 先怔住一下，随后掉头，急促振翅飞出画面。逃离时翼膜没有伤害。
+	var u:=smoothstep(0.14,0.79,_state_t)
+	var bump:=smoothstep(0.0,0.115,_state_t)
+	var side:=_retreat.x
+	if _state_t>0.14: facing=-side
+	global_position=contact+Vector2(side*(15*bump+310*u),-17*bump-411*u*u-32*u)
+	$Rig.scale.x=facing
+	$Rig.rotation=side*(0.24*sin(31*_state_t)*(1.0-u)-0.55*u)
+	$Rig/Wings.animate(dt*2.2,false,0.0,1.0-bump)
+	$Rig.position.y=$Rig/Wings.bob
+	scale=Vector2.ONE*(1.0+sin(bump*PI)*0.09-0.65*u)
+	modulate.a=1.0-smoothstep(0.5,0.97,u)
+	queue_redraw()
+	if _state_t>=0.79:
+		state=State.AWAY
+		hide()
+
+func come_back(ppos:Vector2) -> void:
+	# 从巡逻弧上远离玩家的一侧重新进场，避免旧帧的翼膜轨迹横扫全屏。
+	reset_contact()
+	var left:=ppos.x>(min_x+max_x)*0.5
+	global_position=Vector2(min_x if left else max_x,cruise_y-55)
+	facing=-1.0 if left else 1.0
+	state=State.PATROL
+	_state_t=0.0
+	_cooldown=1.5
+	_returning=0.36
+	scale=Vector2.ONE
+	$Rig.rotation=0.0
+	modulate.a=0.0
+	$Rush.pitch_scale=1.0
+	show()
+	queue_redraw()
 
 func disengage() -> void:
 	# 撞击已经结束，再次锁定前先收翅飞回高处，不把旧的俯冲带到复活点。
@@ -102,7 +192,7 @@ func disengage() -> void:
 	$Rush.stop()
 
 func _test_contact()->void:
-	if not is_instance_valid(_player) or not is_visible_in_tree():
+	if not is_instance_valid(_player) or not _present() or state==State.RECOIL or _returning>0.0:
 		reset_contact()
 		return
 	var shape:=_player.get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -119,6 +209,7 @@ func _test_contact()->void:
 		hit.emit()
 
 const DIVE := 0.20
+const IMPACT_TIME := 0.18
 var facing := 1.0
 var launch := Vector2.ZERO
 var contact := Vector2.ZERO
@@ -192,7 +283,7 @@ func _strike(_delta: float, _ppos: Vector2) -> void:
 		$Impact.play()
 		claw.visible = true
 	var t := _state_t-DIVE
-	var u := clampf(t/0.18,0.0,1.0)
+	var u := clampf(t/IMPACT_TIME,0.0,1.0)
 	global_position += direction*17*sin(u*PI) + Vector2(-facing*22,-35)*u*u
 	claw.global_position = _target
 	claw.set_phase(sqrt(u),true)
@@ -200,12 +291,6 @@ func _strike(_delta: float, _ppos: Vector2) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam:
 		cam.offset = direction*sin(t*112)*4.0*(1.0-u)
-	if u>=1.0:
-		contact = global_position
-		state = State.RECOVER
-		_state_t = 0.0
-		_cooldown = cooldown_time
-		claw.visible = false
 
 func _recover(_delta: float) -> void:
 	var u := clampf(_state_t/0.68,0.0,1.0)

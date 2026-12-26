@@ -9,14 +9,19 @@ const GRAVITY := 3400.0
 const FALL := GRAVITY * 1.8
 const JUMP := 1110.0
 const FLAP := 925.0
-const COYOTE := 0.108
-const BUFFER := 0.120
+const RAPID_BOOST := 85.0
+const COYOTE := 0.15
+const BUFFER := 0.15
+const BREAK_EASE := 0.18
 const WIND_GRACE := 0.10
 const APEX := 100.0
 const FOOT := 15.0
 const EDGE := 5.0
 var _priority := 0.0
-var _queued := 0
+var _press_expiry: Array[float] = []
+var _support: PhysicsBody2D
+var _break_age := -1.0
+var _landing_wait := false
 var _wind_grace := 0.0
 var resting := false
 var _shadow_height := INF
@@ -33,7 +38,6 @@ var gliding := false
 var in_wind := false
 var chain_jumps_left := 1
 var _coyote := 0.0
-var _buffer := 0.0
 var _cut := false
 var _oil_boost := 0.0
 var _land := 0.0
@@ -44,6 +48,10 @@ var _facing := -1.0
 var _floor := false
 var _kick := 0.0
 var _reset := false
+var _recoil_left := 0.0
+var _recoil_side := 0.0
+var _elbow_left := 0.0
+var _elbow_axis := Vector2.ZERO
 @onready var sprite: AnimatedSprite2D = $Sprite2D
 @onready var glow: Sprite2D = $Glow
 @onready var puff: CPUParticles2D = $Puff
@@ -66,10 +74,14 @@ func _ready():
 	sprite.frame = 5
 
 func reset_at(pos:Vector2):
+	_recoil_left=0.0
+	_elbow_left=0.0
 	global_position=pos
 	velocity=Vector2.ZERO
-	_buffer=0
-	_queued=0
+	_press_expiry.clear()
+	_support=null
+	_break_age=-1.0
+	_landing_wait=false
 	_wind_grace=0.0
 	_coyote=COYOTE
 	_shadow_height=INF
@@ -89,10 +101,36 @@ func reset_at(pos:Vector2):
 func add_light_boost(seconds:float):
 	_oil_boost=maxf(_oil_boost,seconds)
 
+func repel(side:float) -> void:
+	_recoil_side=side
+	_recoil_left=0.12
+
+func elbow(axis:Vector2) -> void:
+	_recoil_left=0.0
+	_elbow_left=0.24
+	_elbow_axis=axis
+	if absf(axis.x)>0.12: _facing=signf(axis.x)
+
+func _reaction(dt:float,grounded:bool) -> void:
+	_elbow_left=maxf(0,_elbow_left-dt)
+	if _recoil_left<=0.0: return
+	# 额外位移按衰减曲线积分，总计至多 12 像素，不改横移速度、重力和二段跳。
+	var before:=_recoil_left/0.12
+	_recoil_left=maxf(0,_recoil_left-dt)
+	var after:=_recoil_left/0.12
+	var step:=Vector2(_recoil_side*12*(before*before-after*after),0)
+	if grounded:
+		# 胶囊体在台面边缘还能靠圆弧短暂停住。脚下失去平面就停止推力，避免沿角滑落。
+		var beyond:=global_transform.translated(step+Vector2(_recoil_side*2,0))
+		if not test_move(beyond,Vector2.DOWN*4,_surface_hit) or _surface_hit.get_normal().y> -0.995:
+			return
+	move_and_collide(step)
+
 func _input(event:InputEvent) -> void:
 	# 快速连按的两个独立按下沿分别保留。长按产生的系统重复按键不算下一跳。
-	if event.is_action_pressed("jump",false):
-		_queued=mini(_queued+1,2)
+	if not resting and event.is_action_pressed("jump",false):
+		if _press_expiry.size()==2: _press_expiry.pop_front()
+		_press_expiry.push_back(_clock+BUFFER)
 	if event.is_action_pressed("move_right"): _priority=1.0
 	if event.is_action_pressed("move_left"): _priority=-1.0
 
@@ -115,10 +153,12 @@ func _leap(second:bool, wall:bool) -> void:
 		chain_jumps_left=1
 		_kick=0
 	_wind_grace=0.0
-	velocity.y=-FLAP if second else -JUMP
+	# 两次按键很近时，振翅不能反过来压低刚起跳的上升速度。
+	velocity.y=clampf(velocity.y-RAPID_BOOST,-JUMP-RAPID_BOOST,-FLAP) if second else -JUMP
 	if wall: velocity.x=get_wall_normal().x*RUN
 	_cut=true
-	_buffer=0
+	_press_expiry.pop_front()
+	_break_age=-1.0
 	_coyote=0
 	_land=0
 	puff.restart()
@@ -143,6 +183,32 @@ func _round_corner(dt:float,dir:float) -> void:
 		if not test_move(global_transform,offset) and not test_move(global_transform.translated(offset),step):
 			position+=offset
 
+func _landing_this_step(dt:float) -> bool:
+	# 只有本步确实会撞到脚下台面，才给落地起跳优先权。擦边错过时最多等一步。
+	if velocity.y<=0.0 or in_wind: return false
+	var step:=Vector2(velocity.x,minf(velocity.y+FALL*dt,1200.0))*dt
+	if lamp_oil>0 and Input.is_action_pressed("glide"):
+		step.y=minf(step.y,138.0*dt)
+	return test_move(global_transform,step,_surface_hit) and _surface_hit.get_normal().y< -0.7
+
+func _track_support(was_grounded:bool) -> void:
+	if _floor:
+		_break_age=-1.0
+		for i in get_slide_collision_count():
+			var hit:=get_slide_collision(i)
+			if hit.get_normal().y>= -0.7: continue
+			var body:=hit.get_collider() as PhysicsBody2D
+			if body and (body!=_support or not was_grounded) and body.has_method("on_stood"):
+				body.on_stood(self)
+			_support=body
+			break
+		return
+	# 只认刚刚失去的脚下平台。主动起跳已经清空 _coyote，身后碎裂不能补跳。
+	if was_grounded and _coyote>0.0 and is_instance_valid(_support):
+		if _support.has_method("has_crumbled") and _support.has_crumbled():
+			_break_age=0.0
+	_support=null
+
 func _physics_process(dt:float):
 	var grounded := is_on_floor() and not _reset
 	_reset=false
@@ -155,27 +221,33 @@ func _physics_process(dt:float):
 	_ripple_age+=dt
 	_land=maxf(0,_land-dt)
 	_kick=maxf(0,_kick-dt)
-	# 判定顺序为地面起跳、可用的空中振翅、耗尽时的落地预输入。
-	if _queued>0:
-		_queued-=1
-		_buffer=BUFFER
-	else:
-		_buffer=maxf(0,_buffer-dt)
+	# 每次按下独立计时。没有跳跃次数时，两次预输入都可保留到落地。
+	while not _press_expiry.is_empty() and _press_expiry[0]<_clock-0.00001:
+		_press_expiry.pop_front()
 	_coyote=COYOTE if grounded else maxf(0,_coyote-dt)
 	_wind_grace=maxf(0.0,_wind_grace-dt)
 	if grounded:
 		_wind_grace=0.0
 	elif in_wind and velocity.y>=-330:
+		_break_age=-1.0
 		_wind_grace=WIND_GRACE
 	if grounded or in_wind: chain_jumps_left=1
 	_steer(dir,grounded,dt)
 	var wall := not grounded and is_on_wall_only() and absf(get_wall_normal().x)>0.95
 	if wall and velocity.y>120: velocity.y=120
-	if _buffer>0 and not resting:
-		if _coyote>0 or wall:
+	var waited:=_landing_wait
+	_landing_wait=false
+	if not _press_expiry.is_empty() and not resting:
+		if _coyote>0 or _break_age>=0.0 or wall:
 			_leap(false,wall)
+			# 两次有效输入一起等到落地时，第二次最早要到下一物理步才能执行。
+			if not _press_expiry.is_empty():
+				_press_expiry[0]=maxf(_press_expiry[0],_clock+dt)
 		elif chain_jumps_left>0:
-			_leap(true,false)
+			if not waited and _landing_this_step(dt):
+				_landing_wait=true
+			else:
+				_leap(true,false)
 	if _cut and not held and velocity.y<0:
 		# 二段跳轻点也有足够的抬升，按住的高度和地面小跳保持原手感。
 		velocity.y=velocity.y*0.74 if _kick>0.0 else maxf(velocity.y*0.52,-535.0)
@@ -186,6 +258,10 @@ func _physics_process(dt:float):
 		velocity.y=move_toward(velocity.y,-265.0,3600*dt)
 	else:
 		var g:=GRAVITY if velocity.y<0 else FALL
+		# 碎台后短暂减缓下坠。即使过了缓降时间，未使用的起跳依旧保留。
+		if _break_age>=0.0:
+			g*=lerpf(0.15,1.0,minf(_break_age/BREAK_EASE,1.0))
+			_break_age+=dt
 		if _cut and held and absf(velocity.y)<APEX: g*=0.5
 		velocity.y=minf(velocity.y+g*dt,1200.0)
 	if not resting and not grounded and not in_wind and velocity.y>0 and lamp_oil>0 and Input.is_action_pressed("glide"):
@@ -196,6 +272,7 @@ func _physics_process(dt:float):
 	_oil_boost=maxf(0,_oil_boost-dt)
 	if grounded or _oil_boost>0:lamp_oil=minf(100,lamp_oil+60*dt)
 	var speed:=velocity.y
+	_reaction(dt,grounded)
 	if not grounded: _round_corner(dt,dir)
 	move_and_slide()
 	if position.x<34 or position.x>2366:
@@ -205,6 +282,7 @@ func _physics_process(dt:float):
 		fell.emit()
 		return
 	_floor=is_on_floor()
+	_track_support(grounded)
 	if _floor:
 		_cut=false
 		chain_jumps_left=1
@@ -217,11 +295,6 @@ func _physics_process(dt:float):
 			_ripple_force=clampf(speed/1150.0,0.38,1.0)
 			_touch_sound.volume_db=-30.0+10.0*_ripple_force
 			_touch_sound.play()
-		for i in get_slide_collision_count():
-			var hit:=get_slide_collision(i)
-			if hit.get_normal().y< -0.5 and hit.get_collider().has_method("on_stood"):
-				hit.get_collider().on_stood(self)
-				break
 	_update_shadow()
 	_pose(dt)
 
@@ -267,6 +340,21 @@ func _pose(dt:float):
 	sprite.visible=not _floor
 	walk.visible=_floor
 	if _floor:walk.pose(_phase,_stride,_facing,squash,_clock)
+	walk.rotation=0.0
+	if _elbow_left>0 or _recoil_left>0:
+		var rig:Node2D=walk if _floor else sprite
+		rig.rotation=0.0 if _floor else _facing*tilt
+		if _elbow_left>0:
+			var t:=1.0-_elbow_left/0.24
+			var lunge:=smoothstep(0,0.24,t)*(1.0-smoothstep(0.24,1,t))
+			rig.position+=_elbow_axis*12*lunge-Vector2(0,3*lunge)
+			rig.rotation+=0.28*_facing*lunge
+			rig.scale*=Vector2(1.0+0.13*lunge,1.0-0.12*lunge)
+		else:
+			var t:=sin(_recoil_left/0.12*PI)
+			rig.rotation+=_recoil_side*0.14*t
+			rig.position.y-=4*t
+		glow.position=rig.position if not _floor else rig.position-Vector2(0,34)
 	queue_redraw()
 
 func _draw():

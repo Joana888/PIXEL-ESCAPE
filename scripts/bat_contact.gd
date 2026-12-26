@@ -32,9 +32,13 @@ func reset()->void:
 func pose(at:Vector2, body:Sprite2D, wing:Node2D)->void:
 	var torso:=body.global_transform
 	torso.origin-=at
-	torso.origin-=torso.basis_xform(Vector2(768,512))
 	var frame:=wing.global_transform
 	frame.origin-=at
+	pose_parts(torso,frame,wing.contact_far,wing.contact_near)
+
+# 联机的房主也可在物理帧传入与画面相同的相对变换，不依赖渲染帧率。
+func pose_parts(torso:Transform2D,frame:Transform2D,far_wing:PackedVector2Array,near_wing:PackedVector2Array)->void:
+	torso.origin-=torso.basis_xform(Vector2(768,512))
 	var mirror:=1 if frame.determinant()>=0 else -1
 	# 瞬时镜像不应该把翅尖扫过身体另一侧。
 	if mirror==_facing:
@@ -42,7 +46,7 @@ func pose(at:Vector2, body:Sprite2D, wing:Node2D)->void:
 	else:
 		_old=[]
 	_facing=mirror
-	_new=[torso*_body,frame*wing.contact_far,frame*wing.contact_near]
+	_new=[torso*_body,frame*far_wing,frame*near_wing]
 
 func touches(start:Vector2, finish:Vector2, radius:float, half_spine:=0.0)->bool:
 	if _new.is_empty():return false

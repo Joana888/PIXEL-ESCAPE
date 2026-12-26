@@ -26,6 +26,7 @@ const START_POS := Vector2(120, 430)
 var journey := preload("res://scripts/journey_hud.gd").new()
 var drops := preload("res://scripts/return_light.gd").new()
 var impact := preload("res://scripts/bat_impact.gd").new()
+var guard := preload("res://scripts/echo_guard.gd").new()
 var _loss := 0
 var _bat_was_moving := false
 var _bat_grace := 0.0
@@ -73,6 +74,7 @@ func _ready() -> void:
 
 	add_child(preload("res://scripts/atmosphere.gd").new())
 	add_child(drops)
+	add_child(guard)
 	drops.recovered.connect(_recover)
 	$HUD.add_child(impact)
 	$HUD.add_child(journey)
@@ -141,6 +143,7 @@ func _update_hud() -> void:
 
 func _on_echo_collected(_echo) -> void:
 	collected += 1
+	guard.check_echoes()
 	chime.play()
 
 
@@ -179,15 +182,24 @@ func _on_lighthouse_lit() -> void:
 
 func _recover(amount:int) -> void:
 	collected+=amount
+	guard.check_echoes()
 	_update_hud()
 	chime.play()
 	if drops.remaining()==0: journey.announce("散落的回声已拾回")
 
 func _bat_hit() -> void:
-	if _bat_grace>0 or not _claim_death(): return
+	if lit or impact.active or _bat_grace>0.0: return
+	guard.check_echoes()
+	# 护身只化解普通接触。冲刺命中走原本的碎光、散落回声和存灯石重生。
+	var dive:bool=bat.is_diving()
+	if guard.unlocked and not dive:
+		guard.on_contact()
+		return
+	if not _claim_death(): return
+	guard.reset_contact()
 	# 保持撞击的位置与姿势。角色退出物理空间，避免碎光期间捡到移动回声。
 	camera.force_update_scroll()
-	impact.start(player.get_global_transform_with_canvas()*Vector2(0,-10))
+	impact.start(player.get_global_transform_with_canvas()*Vector2(0,-10),dive)
 	_bat_was_moving=bat.is_processing()
 	bat.set_process(false)
 	player.process_mode=Node.PROCESS_MODE_DISABLED
@@ -208,6 +220,7 @@ func _claim_death() -> bool:
 
 func _respawn(from_bat:bool) -> void:
 	_bat_grace=1.05
+	guard.reset_contact()
 	collected-=_loss
 	drops.scatter(checkpoint,_loss)
 	player.reset_at(checkpoint)
@@ -223,5 +236,6 @@ func _respawn(from_bat:bool) -> void:
 	camera.snap_to_spawn(checkpoint)
 	_update_hud()
 	var report:="回声散落  -%d" % _loss if _loss>0 else "回声安然无恙"
-	journey.announce(("撞上蝙蝠   ·   " if from_bat else "")+report)
+	var cause:="被俯冲击中" if impact.dive else "撞上蝙蝠"
+	journey.announce((cause+"   ·   " if from_bat else "")+report)
 	soft.play()

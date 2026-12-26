@@ -13,7 +13,13 @@ const STORY := [
 ]
 const LIGHTS := [Vector2(486,311),Vector2(505,299),Vector2(554,293),Vector2(422,306),Vector2(335,285),Vector2(226,286),Vector2(540,287),Vector2(141,257),Vector2(69,206),Vector2(866,239),Vector2(695,232),Vector2(774,169)]
 const NAMES := ["云 隙","余 火","绯 樱 渡"]
-const KEYS := [["A  /  D","左右移动"],["空 格","轻点小跳，按住高跳，金翼亮时可再跳"],["Shift","下落时按住滑翔，消耗灯油"],["E","集齐回声后，在灯塔旁点灯"],["R   /   Esc","重试本关   /   暂停旅程"]]
+const KEYS := [
+	["A  /  D","左右移动"],
+	["空 格","轻点小跳，按住高跳，金翼亮时可再跳"],
+	["Shift","下落时按住滑翔，消耗灯油"],
+	["E","集齐回声后，在灯塔旁点灯"],
+	["R  /  Esc","重试本关   /   暂停旅程"]
+]
 const LENGTH := [4.8,4.8,5.25]
 var page := 0
 var carried := Vector2.ZERO
@@ -86,20 +92,50 @@ func foreground() -> void:
 		front.draw_texture_rect(dim,Rect2(0,233 if page==2 else 339,960,307 if page==2 else 201),false,Color.WHITE)
 		if page==2: front.draw_texture_rect(dim,Rect2(0,315,960,225),false,Color(1,1,1,0.65))
 
+func _keycap(at:Vector2,half:float,h:float) -> PackedVector2Array:
+	var p:=PackedVector2Array([Vector2(-half+6,-h),Vector2(half-6,-h),Vector2(half,-h+6),
+		Vector2(half,h-6),Vector2(half-6,h),Vector2(-half+6,h),Vector2(-half,h-6),
+		Vector2(-half,-h+6),Vector2(-half+6,-h)])
+	for i in p.size():p[i]+=at
+	return p
+
+func _guide() -> void:
+	var seal:=Color("90344b")
+	text_at("渡 口 手 记",617,66,31,INK)
+	divider(617,66,177,99,INK)
+	for side in [-1,1]:
+		star(ui,Vector2(617+side*184,66),2.5,seal)
+		ui.draw_line(Vector2(617+side*10,104),Vector2(617+side*213,104),Color(INK,0.37),1,true)
+		star(ui,Vector2(617+side*213,104),3,seal)
+	star(ui,Vector2(617,104),5,seal)
+	for i in KEYS.size():
+		var y:=134+i*40
+		var key:=_keycap(Vector2(453,y),45,14)
+		ui.draw_colored_polygon(key,Color("ffeecce0"))
+		ui.draw_polyline(key,Color(seal,0.6),1,true)
+		text_at(KEYS[i][0],453,y,16,seal)
+		text_at(KEYS[i][1],520,y,17,INK,false)
+	# 左键单独列出，标明解锁条件。
+	var mark:=_keycap(Vector2(453,349),45,15)
+	ui.draw_colored_polygon(mark,seal)
+	text_at("鼠标左键",453,349,16,LIGHT)
+	text_at("近身肘击，吓走蝙蝠 10 秒",520,349,18,seal,false)
+	ui.draw_line(Vector2(404,320),Vector2(830,320),Color(seal,0.4),1.0,true)
+	ui.draw_line(Vector2(404,424),Vector2(830,424),Color(seal,0.4),1.0,true)
+	text_at("每关收集三分之二的回声，解锁护身和肘击。",617,380,15,INK)
+	text_at("平时碰到蝙蝠会轻轻弹开，俯冲命中仍会熄灯。",617,403,15,INK)
+	var tone:=Color(INK,0.92+0.07*sin(3*time))
+	var action:=_keycap(Vector2(617,466),109,22)
+	ui.draw_colored_polygon(action,tone)
+	ui.draw_polyline(_keycap(Vector2(617,466),105,18),Color(GOLD,0.68),0.9,true)
+	for side in [-1,1]:
+		star(ui,Vector2(617+side*83,466),4,GOLD)
+		star(ui,Vector2(617+side*122,466),4.2,seal)
+	text_at("按 Enter 出发",617,466,18,LIGHT)
+
 func letters() -> void:
 	if page==3:
-		text_at("渡 口 手 记",617,87,30,INK)
-		divider(617,89,153,98,INK)
-		for i in KEYS.size():
-			var y:=163+i*48
-			text_at(KEYS[i][0],454,y,18,Color("862f46"))
-			text_at(KEYS[i][1],530,y,17,INK,false)
-		ui.draw_line(Vector2(405,126),Vector2(836,126),Color(INK,0.36),0.9,true)
-		ui.draw_line(Vector2(405,391),Vector2(836,391),Color(INK,0.36),0.9,true)
-		var tone:=Color(INK,0.82+0.16*sin(3*time))
-		text_at("碰到蝙蝠就会熄灯。散落的回声可在存灯石旁拾回。",617,414,13,INK)
-		text_at("按 Enter 出发",617,458,19,tone)
-		divider(617,459,123,72,tone)
+		_guide()
 		return
 	divider(480,391,109,56,GOLD)
 	text_at(NAMES[page],480,391,15,GOLD)

@@ -11,6 +11,7 @@ const LENGTH := 0.70
 var age := LENGTH
 var center := Vector2.ZERO
 var active := false
+var dive := false
 var thud := AudioStreamPlayer.new()
 var ring := AudioStreamPlayer.new()
 var shade := GradientTexture2D.new()
@@ -35,7 +36,8 @@ func _ready() -> void:
 	shade.gradient.offsets=PackedFloat32Array([0,0.42,0.73,1])
 	shade.gradient.colors=PackedColorArray([Color("2a11350e"),Color("35112841"),Color("84173794"),Color("fa404ccd")])
 
-func start(at:Vector2) -> void:
+func start(at:Vector2,from_dive:=false) -> void:
+	dive=from_dive
 	center=at
 	age=0.0
 	active=true
@@ -68,7 +70,7 @@ func _caption(alpha:float) -> void:
 	for side in [-1,1]:
 		_kite(Vector2(side*92,0),Vector2.UP,7,3.3,Color(GOLD,alpha))
 		_kite(Vector2(side*82,0),Vector2.UP,3,1.6,Color(GOLD,alpha))
-	var text:="撞上了蝙蝠"
+	var text:="被俯冲击中" if dive else "撞上了蝙蝠"
 	var base:=roundf((FONT.get_ascent(21)-FONT.get_descent(21))*0.5)
 	draw_string(FONT,Vector2(-79,base),text,HORIZONTAL_ALIGNMENT_CENTER,158,21,Color(LIGHT,alpha))
 	draw_set_transform(Vector2.ZERO)

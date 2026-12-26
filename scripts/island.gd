@@ -33,6 +33,11 @@ func _physics_process(delta: float) -> void:
 	)
 
 
+func has_crumbled() -> bool:
+	# 淡出期间仍有支撑，以实际碰撞关闭为准。
+	return kind == Motion.BRITTLE and collider.disabled
+
+
 func on_stood(_player: CharacterBody2D) -> void:
 	if kind == Motion.BRITTLE and not _busy:
 		_busy = true

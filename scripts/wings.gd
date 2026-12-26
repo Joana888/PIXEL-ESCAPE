@@ -25,21 +25,33 @@ func _ready() -> void:
 
 var contact_far:=PackedVector2Array()
 var contact_near:=PackedVector2Array()
-func _capture(far:bool,border:PackedVector2Array,hub:Vector2)->void:
+static func collision_fan(border:PackedVector2Array,hub:Vector2)->PackedVector2Array:
 	var fan:=PackedVector2Array([hub])
 	fan.append_array(border)
-	if far:contact_far=fan
-	else:contact_near=fan
+	return fan
+
+func _capture(far:bool,border:PackedVector2Array,hub:Vector2)->void:
+	if far:contact_far=collision_fan(border,hub)
+	else:contact_near=collision_fan(border,hub)
 
 var flare := 0.0
+static func next_beat(phase:float,dt:float,locking:bool)->float:
+	return phase + dt * (17.0 if locking else 12.5) * (1.0 + 0.22*cos(phase))
+
+static func rise(phase:float,fold:float,spread:float)->float:
+	return -3.8*sin(phase-0.84)*(1.0-maxf(fold,spread))
+
 func animate(dt: float, locking: bool, fold: float, spread: float) -> void:
-	beat += dt * (17.0 if locking else 12.5) * (1.0 + 0.22*cos(beat))
+	set_pose(next_beat(beat,dt,locking),fold,spread)
+
+func set_pose(phase:float,fold:float,spread:float)->void:
+	beat = phase
 	tuck = fold
 	flare = spread
 	# 碰撞帧也在无渲染时生成，与画面共用下面的骨骼和翼膜轮廓。
 	wing(null,true)
 	wing(null,false)
-	bob = -3.8*sin(beat-0.84)*(1.0-maxf(tuck,flare))
+	bob = rise(beat,tuck,flare)
 	queue_redraw()
 	$"../Near".queue_redraw()
 
@@ -50,7 +62,7 @@ func draw_near() -> void:
 	wing($"../Near",false)
 
 # 同一肩点、腰点。肘部先下压，腕部和三个翼指依次跟进，回程屈腕。
-func wing(canvas:Node2D,far:bool) -> void:
+static func shape_at(beat:float,tuck:float,flare:float,far:bool)->Dictionary:
 	var t := beat + (0.14 if far else 0.0)
 	var flex := maxf(0,-cos(t-0.4))
 	var root := Vector2(-9,0)
@@ -65,8 +77,6 @@ func wing(canvas:Node2D,far:bool) -> void:
 	tip = tip.lerp(Vector2(offset+77,-93),flare).lerp(Vector2(75,-15),tuck)
 	outer = outer.lerp(Vector2(offset*0.6+62,-52),flare).lerp(Vector2(58,-2),tuck)
 	inner = inner.lerp(Vector2(39,-26),flare).lerp(Vector2(41,2),tuck)
-	var ink := Color("594659") if far else Color("3d303f")
-	var rim := Color("ba8c8266")
 	var sign_y := clampf(-wrist.y/16.0,-1,1)
 	var knuckle := (wrist+root)*0.5+Vector2(-5, -3*sign_y)
 	var bow := (wrist+tip)*0.5+Vector2(-6,-13*sign_y)
@@ -88,9 +98,20 @@ func wing(canvas:Node2D,far:bool) -> void:
 			border.append(a.lerp(b,u).lerp(b.lerp(c,u),u))
 	# 分片绘制，翼膜翻面时无需切换到凸包。
 	var hub := wrist.lerp(inner,0.26)
+	return {"border":border,"hub":hub,"wrist":wrist,"inner":inner,"outer":outer}
+
+func wing(canvas:Node2D,far:bool) -> void:
+	var shape:=shape_at(beat,tuck,flare,far)
+	var border:PackedVector2Array=shape.border
+	var hub:Vector2=shape.hub
 	if canvas==null:
 		_capture(far,border,hub)
 		return
+	var wrist:Vector2=shape.wrist
+	var inner:Vector2=shape.inner
+	var outer:Vector2=shape.outer
+	var ink := Color("594659") if far else Color("3d303f")
+	var rim := Color("ba8c8266")
 	for i in border.size():
 		var a := border[i]
 		var b := border[(i+1)%border.size()]
