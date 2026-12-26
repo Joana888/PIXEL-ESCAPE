@@ -1,0 +1,33 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/moth_00.png" id="10_m0"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_01.png" id="10_m1"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_02.png" id="10_m2"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_03.png" id="10_m3"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_04.png" id="10_m4"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_05.png" id="10_m5"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_06.png" id="10_m6"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_07.png" id="10_m7"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_08.png" id="10_m8"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_09.png" id="10_m9"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_10.png" id="10_m10"]
+[ext_resource type="Texture2D" path="res://assets/characters/moth_11.png" id="10_m11"]
+
+[resource]
+animations = [{
+"frames": [{"texture": ExtResource("10_m0"), "duration": 1.0},
+{"texture": ExtResource("10_m1"), "duration": 1.0},
+{"texture": ExtResource("10_m2"), "duration": 1.0},
+{"texture": ExtResource("10_m3"), "duration": 1.0},
+{"texture": ExtResource("10_m4"), "duration": 1.0},
+{"texture": ExtResource("10_m5"), "duration": 1.0},
+{"texture": ExtResource("10_m6"), "duration": 1.0},
+{"texture": ExtResource("10_m7"), "duration": 1.0},
+{"texture": ExtResource("10_m8"), "duration": 1.0},
+{"texture": ExtResource("10_m9"), "duration": 1.0},
+{"texture": ExtResource("10_m10"), "duration": 1.0},
+{"texture": ExtResource("10_m11"), "duration": 1.0}],
+"loop": true,
+"name": &"fly",
+"speed": 24.0
+}]
