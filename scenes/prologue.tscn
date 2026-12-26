@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prologue.gd" id="1_prologue"]
+[ext_resource type="Texture2D" path="res://assets/background/prologue_1.png" id="2_p1"]
+[ext_resource type="FontFile" path="res://assets/fonts/serif.ttf" id="3_serif"]
+
+[sub_resource type="Theme" id="Theme_prologue"]
+default_font = ExtResource("3_serif")
+
+[node name="Prologue" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_prologue")
+script = ExtResource("1_prologue")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_p1")
+expand_mode = 1
+stretch_mode = 6
+

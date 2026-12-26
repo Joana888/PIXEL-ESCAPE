@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/rush.wav" id="7_rush"]
+[ext_resource type="AudioStream" path="res://assets/audio/impact.wav" id="8_impact"]
+[ext_resource type="Script" path="res://scripts/wings.gd" id="6_wings"]
+[ext_resource type="Script" path="res://scripts/bat.gd" id="1_bat"]
+[ext_resource type="Texture2D" path="res://assets/props/bat.png" id="2_bat"]
+[ext_resource type="Script" path="res://scripts/bat_petals.gd" id="3_petal"]
+[ext_resource type="Texture2D" path="res://assets/props/glow.png" id="5_glow"]
+
+[node name="Bat" type="Node2D"]
+script = ExtResource("1_bat")
+
+[node name="Aura" type="Sprite2D" parent="."]
+position = Vector2(0, -5)
+scale = Vector2(1.4, 1.9)
+texture = ExtResource("5_glow")
+modulate = Color(0.86, 0.44, 0.62, 0.16)
+z_index = -1
+
+[node name="Rig" type="Node2D" parent="."]
+
+[node name="Wings" type="Node2D" parent="Rig"]
+script = ExtResource("6_wings")
+
+[node name="Body" type="Sprite2D" parent="Rig"]
+position = Vector2(0, -5)
+scale = Vector2(0.055, 0.055)
+texture = ExtResource("2_bat")
+
+[node name="Near" type="Node2D" parent="Rig"]
+
+[node name="Rush" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_rush")
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_impact")
+
+[node name="Warn" type="Node2D" parent="."]
+script = ExtResource("3_petal")
+visible = false
+
+[node name="Claw" type="Node2D" parent="."]
+script = ExtResource("3_petal")
+visible = false
+
