@@ -1,5 +1,5 @@
 extends Node2D
-## 踏星逐灯。世界坐标向上为正，踩空时为下层尚未熄灭的星星留出视野。
+## 踏星逐灯。世界坐标向上为正，镜头只追赶新的最高点。
 enum Mode { READY, PLAY, PAUSE, LOST }
 const LEDGE:=452.0
 const LIGHT_AT:=12
@@ -15,9 +15,6 @@ const LEAVE:=Rect2(362,356,236,44)
 const FLIGHT:=preload("res://assets/characters/flight.tres")
 const GLASS:=preload("res://assets/audio/starglass.wav")
 const NOTES:=[0,2,4,7]
-const RECOVER_SPEED:=355.0
-const RECOVER_VIEW:=106.0
-const CATCH_LINE:=519.0
 const WIND:=preload("res://assets/audio/rush.wav")
 var sky:=preload("res://scripts/star_sky.gd").new()
 var art:=preload("res://scripts/star_art.gd").new()
@@ -52,12 +49,7 @@ var pointer:=Vector2(-100,-100)
 var cursor:=0
 var _row:=0
 var _top:=0.0
-var _serial:=0
-var _bend:=0.0
-var launch_row:=0
-var side_hint:=-1
-var origin:=Vector2.ZERO
-var recovering:=false
+var _base:=480.0
 var _peak:=0.0
 var _sweep:=2.0
 var _kick:=0.0
@@ -104,12 +96,7 @@ func _reset() -> void:
 	_peak=0.0
 	_row=0
 	_top=0.0
-	_serial=0
-	_bend=0.0
-	launch_row=0
-	side_hint=-1
-	origin=Vector2(480.0,0.0)
-	recovering=false
+	_base=480.0
 	for player in _voices:player.stop()
 	clock=0.0
 	age=0.0
@@ -144,79 +131,39 @@ func _launch() -> void:
 func sy(h:float) -> float:
 	return LEDGE+scroll-h
 
-# 三岔和四岔交替，每层错开。跨两层的净高度大于 200，避免在空中横移时被更高处的星星抢先弹走。
 func _fill() -> void:
-	while _top<scroll+795.0:
+	while _top<scroll+800.0:
 		_row+=1
 		var k:=smoothstep(4.0,60.0,float(_row))
-		var wide:=_row%2==0
-		var xs:Array=[173.0,379.0,592.0,798.0] if wide else [270.0,480.0,696.0]
-		var row:Array[Dictionary]=[]
+		# 一跳最高 200。最远两颗星即使相向漂到两端也能一跳够到。
 		if _row<=3:
-			_top=[100.0,218.0,327.0][_row-1]
+			_top=[100.0,210.0,318.0][_row-1]
+			_base=[480.0,615.0,446.0][_row-1]
 		else:
-			_top+=rng.randf_range(115.0+4.0*k,122.0+8.0*k)
-			_bend=clampf(_bend+rng.randf_range(-31,31),-34.0,43.0)
-		for lane in xs.size():
-			var bx:float=xs[lane]
-			var h:=_top
-			if _row==1:
-				h=[78.0,100.0,86.0][lane]
-			elif _row==2:
-				h=[218.0,224.0,211.0,226.0][lane]
-			elif _row==3:
-				h=[309.0,324.0,306.0][lane]
-			else:
-				bx=clampf(bx+_bend+rng.randf_range(-23,23),160,844)
-				h+=rng.randf_range(-14.0,14.0)
-			var drift:=0.0
-			if _row>8 and rng.randf()<0.56:
-				drift=rng.randf_range(9,18)*smoothstep(6.0,40.0,_row)
-			_serial+=1
-			var note:int=lane if wide else [0,2,3][lane]
-			row.append({"id":_serial,"row":_row,"x":bx,"base":bx,"h":h,"r":30.0-8*k,
-				"drift":drift,"phase":rng.randf_range(0,TAU),"gold":false,"lit":-10.0,"note":note})
-		row.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return a.h<b.h)
-		stars.append_array(row)
-
-# 补救时可能回到刚被清空的星星下方，寻找一颗能横跳回去的邻星。
-func _routes(row:int,anchor:float) -> Array[Dictionary]:
-	var forward:Array[Dictionary]=[]
-	var lateral:Array[Dictionary]=[]
-	var stretch:Array[Dictionary]=[]
-	for s in stars:
-		if s.gold:continue
-		var dx:=absf(s.base-anchor)
-		if s.row==row+1:
-			if dx<=246.0:forward.append(s)
-			elif dx<=304.0:stretch.append(s)
-		elif s.row==row and dx<=310.0 and sy(s.h)<=CATCH_LINE:
-			lateral.append(s)
-	if not forward.is_empty():return forward
-	if not lateral.is_empty():return lateral
-	return stretch
+			_top+=rng.randf_range(102.0+14.0*k,114.0+29.0*k)
+			var dx:=rng.randf_range(89.0+23.0*k,165.0+38.0*k)
+			if rng.randf()<0.5:dx=-dx
+			if _base+dx<200.0 or _base+dx>845.0:dx=-dx
+			# 每段星路在最后几跳转回塔边。每步最多横移 203 像素。
+			match posmod(-_row,LIGHT_AT):
+				0:_base=222.0
+				1:_base=404.0 if _base<361.0 else maxf(318.0,_base-197.0)
+				2:_base=minf(585.0,_base+dx)
+				3:_base=minf(765.0,_base+dx)
+				_:_base+=dx
+		var drift:=0.0
+		if _row>8 and _row%3!=1 and _row%LIGHT_AT!=0:drift=rng.randf_range(10.0,21.0)*smoothstep(6.0,38.0,_row)
+		stars.append({"id":_row,"x":_base,"base":_base,"h":_top,"r":32.0-10.0*k,
+			"drift":drift,"phase":rng.randf_range(0,TAU),"gold":false,"lit":-10.0})
 
 func _light_path() -> void:
-	var anchor:=origin.x
-	var row:=launch_row
-	for s in stars:s.gold=false
-	for step in 3:
-		var choices:=_routes(row,anchor)
-		if choices.is_empty():break
-		var pick:Dictionary=choices[rng.randi_range(0,choices.size()-1)]
-		pick.gold=true
-		pick.lit=clock
-		anchor=pick.base
-		row=pick.row
-
-func _side_step() -> int:
-	var nearest:Dictionary={}
+	var n:=0
 	for s in stars:
-		var dx:=absf(s.x-x)
-		if s.row==launch_row+1 and dx<=246.0:return -1
-		if s.row!=launch_row or dx>310.0 or sy(s.h)>CATCH_LINE:continue
-		if nearest.is_empty() or absf(s.x-480.0)<absf(nearest.x-480.0):nearest=s
-	return -1 if nearest.is_empty() else nearest.id
+		if s.h<height-200.0:continue
+		s.gold=true
+		s.lit=clock
+		n+=1
+		if n==3:break
 
 # 一次踩踏只触发一次短音。普通星按落点挑选大调音，金星添轻轻的高八度。
 func _ring(s:Dictionary,beacon:bool) -> void:
@@ -225,7 +172,7 @@ func _ring(s:Dictionary,beacon:bool) -> void:
 		_sound(GLASS,-17.0,pow(2.0,4.0/12.0))
 		_sound(GLASS,-18.0,pow(2.0,7.0/12.0))
 		return
-	var semitones:int=NOTES[s.note]
+	var semitones:int=NOTES[clampi(int(s.x / 240.0),0,NOTES.size()-1)]
 	var rate:=pow(2.0,semitones/12.0)
 	_sound(GLASS,-13.0-0.19*semitones,rate)
 	if s.gold:_sound(GLASS,-26.0,2.0*rate)
@@ -233,10 +180,6 @@ func _ring(s:Dictionary,beacon:bool) -> void:
 func _bounce(i:int) -> void:
 	var s:Dictionary=stars.pop_at(i)
 	height=s.h
-	launch_row=s.row
-	origin=Vector2(s.x,height)
-	side_hint=_side_step() if recovering else -1
-	recovering=false
 	vy=RISE
 	_kick=1.0
 	count+=1
@@ -275,15 +218,8 @@ func _physics_process(dt:float) -> void:
 		x=move_toward(x,target_x,SPEED*dt)
 		vx=(x-old_x)/dt
 	if absf(vx)>8.0:face=signf(vx)
-	# 错过上一层后，绒灯短暂展翅减速，留时间将方向转向侧下方。
-	if count>0 and vy<0.0 and height<origin.y+69.0:
-		recovering=true
-	if recovering:
-		vy=move_toward(vy,-RECOVER_SPEED,7200.0*dt)
-		height+=vy*dt
-	else:
-		height+=vy*dt-GRAVITY*dt*dt*0.5
-		vy-=GRAVITY*dt
+	height+=vy*dt-GRAVITY*dt*dt*0.5
+	vy-=GRAVITY*dt
 	for s in stars:
 		s.x=s.base+s.drift*sin(clock*1.65+s.phase)
 	if clock>=_sweep:
@@ -293,22 +229,17 @@ func _physics_process(dt:float) -> void:
 	if vy<0.0:
 		for i in range(stars.size()-1,-1,-1):
 			var s:=stars[i]
-			if old_h<s.h or height>s.h or sy(s.h)>CATCH_LINE:continue
+			if old_h<s.h or height>s.h:continue
 			var at:=inverse_lerp(old_h,height,float(s.h))
-			var reach:float=s.r+(19.0 if recovering else 13.0)
-			if absf(lerpf(old_x,x,at)-s.x)<=reach:
+			if absf(lerpf(old_x,x,at)-s.x)<=s.r+13.0:
 				_bounce(i)
 				break
 		if count==0 and height<0.0 and absf(x-480.0)<111.0:
 			_reset()
 			return
 	_peak=maxf(_peak,height)
-	var high:=maxf(0.0,_peak-(LEDGE-224.0))
-	var goal:=clampf(height-(LEDGE-224.0),scroll,high)
-	if recovering:
-		goal=clampf(height-(LEDGE-354.0),maxf(0.0,high-RECOVER_VIEW),scroll)
-	scroll=lerpf(scroll,goal,1.0-exp(-15.0*dt))
-	while not stars.is_empty() and LEDGE+high-stars[0].h>565.0+RECOVER_VIEW:stars.pop_front()
+	scroll=lerpf(scroll,maxf(0.0,_peak-(LEDGE-224.0)),1.0-exp(-15.0*dt))
+	while stars.size()>0 and sy(stars[0].h)>595.0:stars.pop_front()
 	_fill()
 	_trail_dt+=dt
 	if _trail_dt>=0.02:
@@ -334,7 +265,7 @@ func _view(dt:float) -> void:
 		moth.flip_h=face>0
 		moth.rotation=lerp_angle(moth.rotation,face*clampf(-vy*0.00033,-0.28,0.39),1.0-exp(-14*dt))
 		moth.scale=Vector2(0.19-0.007*_kick,0.19+0.010*_kick)
-		moth.speed_scale=1.18 if recovering else 0.65+0.8*_kick+0.45*clampf(vy/RISE,0.0,1.0)
+		moth.speed_scale=0.65+0.8*_kick+0.45*clampf(vy/RISE,0.0,1.0)
 	art.queue_redraw()
 	hud.queue_redraw()
 

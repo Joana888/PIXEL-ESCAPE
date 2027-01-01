@@ -24,15 +24,9 @@ func _star(s:Dictionary,alpha:float) -> void:
 	var t:float=g.clock+s.phase
 	var pulse:=0.5+0.5*sin(t*3.2)
 	var flash:=maxf(0.0,1.0-(g.clock-s.lit)/0.55)
-	var ready:bool=g.mode==g.Mode.READY
-	var close:bool=s.row==g.launch_row+1 or s.id==g.side_hint
-	var r:float=(s.r-5.0)*(1.0+flash*0.11)
-	if not close and not s.gold:r*=0.83 if not g.recovering else 0.94
-	if ready and s.id==2:r*=1.14
+	var r:float=(s.r-3.5)*(1.0+flash*0.11)
 	var p:=Vector2(s.x,g.sy(s.h)+r*0.47)
 	var gold:bool=s.gold
-	if s.id==g.side_hint or (g.recovering and s.row<=g.launch_row and s.h<g.height and absf(s.x-g.x)<230.0):
-		_bloom(p,r*2.9,r*1.6,Color("7cebd8",0.65*alpha))
 	var light:=Color("ffb44e") if gold else Color("acecff")
 	var edge:=Color("fff6be") if gold else Color("fff2bb")
 	var base:=Color("aa491e") if gold else Color("48558c")
@@ -110,12 +104,7 @@ func _burst(s:Dictionary) -> void:
 	draw_string(FONT,pos,txt,HORIZONTAL_ALIGNMENT_CENTER,160,23,Color("ffed99" if s.gold else "ffffff",fade))
 
 func _visibility(s:Dictionary) -> float:
-	var entrance:float=1.0 if s.row<=3 else smoothstep(0.0,0.30,g.age)
-	if not s.gold and s.id!=g.side_hint:
-		if s.row<=g.launch_row:entrance*=1.0 if g.recovering else 0.76
-		elif s.row>g.launch_row+1:entrance*=0.88
-	var y:float=g.sy(s.h)
-	entrance*=1.0-smoothstep(493.0,538.0,y)
+	var entrance:float=1.0 if s.id<4 else smoothstep(0.0,0.30,g.age)
 	# 星星离开记分区再逐渐显现，不让亮光穿过字形。
 	return entrance*smoothstep(54.0,95.0,g.sy(s.h)+10.0)
 
@@ -136,27 +125,20 @@ func _draw() -> void:
 		var p:=Vector2(v.x+sin(v.y*0.08)*7.0,g.sy(v.y))
 		_bloom(p,k*22,k*22,Color("ffe08f",0.6*k))
 		_spark(p,1.0+2.5*k,Color("fff2bd",0.82*k))
-	# 只绘制当前可选的分岔，避免将同一层的星星串成一条横线。
-	var a:=Vector2(g.origin.x,g.sy(g.origin.y)+10.0)
-	var at_lamp:bool=g.count%g.LIGHT_AT==g.LIGHT_AT-1
-	var guide:Dictionary={}
+	var last:=Vector2(480,sy0-15) if g.mode==g.Mode.READY else Vector2.INF
+	for s in g.stars:
+		var p:=Vector2(s.x,g.sy(s.h)+12.0)
+		var alpha:=_visibility(s)
+		if p.y>595 or alpha<=0.0:continue
+		if last.is_finite():_trace(last,p,alpha*0.8)
+		if p.y< -60:break
+		last=p
 	for s in g.stars:
 		var alpha:=_visibility(s)
-		if alpha<=0.0:continue
-		var p:=Vector2(s.x,g.sy(s.h)+10.0)
-		if g.mode==g.Mode.READY:
-			if s.row==2 and absf(p.x-480)<200:_trace(Vector2(480,g.sy(100)+9),p,0.70)
-		elif s.id==g.side_hint:
-			_trace(a,p,alpha)
-		elif s.row==g.launch_row+1 and absf(p.x-a.x)<255:
-			if not g.recovering and not g.sparks.is_empty():
-				_trace(a,p,alpha*0.44)
-			if at_lamp and (guide.is_empty() or s.x<guide.x):guide=s
-	if not guide.is_empty():
-		_link(Vector2(guide.x,g.sy(guide.h)+12),1.0-fposmod(g.clock*1.25,1.0),_visibility(guide)*0.75)
-	for s in g.stars:
-		var alpha:=_visibility(s)
-		if alpha>0.0:_star(s,alpha)
+		if alpha>0.0 and g.sy(s.h)<582.0:
+			if s.id%g.LIGHT_AT==0:
+				_link(Vector2(s.x,g.sy(s.h)+12),1.0-fposmod(g.clock*1.25,1.0),alpha*0.78)
+			_star(s,alpha)
 	for s in g.sparks:_burst(s)
 	if g.mode==g.Mode.PLAY:
 		_bloom(Vector2(g.x,g.sy(g.height)-27),65,55,Color("fff0b5",0.28))
